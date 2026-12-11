@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>relay</title>
+<p>SortStack screenshot relay (temporary)</p>
+<script>
+// Fetches same-origin screenshot bytes and hands them to the App Store Connect
+// window that opened this page. Only answers appstoreconnect.apple.com.
+const ALLOWED = 'https://appstoreconnect.apple.com';
+window.addEventListener('message', async (e) => {
+  if (e.origin !== ALLOWED || !e.data || e.data.type !== 'get') return;
+  const path = String(e.data.path || '');
+  if (!/^[A-Za-z-]+\/0[1-5]\.png$/.test(path)) return;
+  try {
+    const r = await fetch('./' + path);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const buf = await r.arrayBuffer();
+    e.source.postMessage({type: 'file', path, buf}, ALLOWED, [buf]);
+  } catch (err) {
+    e.source.postMessage({type: 'error', path, error: String(err)}, ALLOWED);
+  }
+});
+if (window.opener) window.opener.postMessage({type: 'ready'}, ALLOWED);
+</script>
